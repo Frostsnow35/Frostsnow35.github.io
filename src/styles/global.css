@@ -8,22 +8,26 @@
 
 /* ---------- tokens ---------- */
 :root {
-  --paper: #f6f3ec;
-  --paper-2: #efeae1;
-  --ink: #16181c;
-  --muted: #6b675f;
-  --faint: #9c968b;
-  --line: rgba(22, 24, 28, 0.14);
-  --orange: #ff6a00;
-  --sea: #3cc3e8;
-  --sea-wash: rgba(60, 195, 232, 0.11);
-  --sea-line: rgba(38, 150, 178, 0.28);
-  --field: linear-gradient(101deg, #f5811f 0%, #f0a45e 26%, #cfd2bf 47%, #8fd4e3 70%, #3cc3e8 100%);
-  --hero-ink: #14161a;
-  --hero-dim: rgba(20, 22, 26, 0.62);
-  --hero-mid: rgba(20, 22, 26, 0.74);
-  --hero-rule: rgba(20, 22, 26, 0.42);
-  /* 星球大战 logo 黄；亮色纸底上取其压深版，否则对比度不足 1.2 */
+  --paper: #eaf2f3;
+  --paper-2: #dcebed;
+  --ink: #10252d;
+  --muted: #536b72;
+  --faint: #81999e;
+  --line: rgba(16, 37, 45, 0.16);
+  --orange: #ed6b32;
+  --orange-soft: #f5a06b;
+  --sea: #248ea9;
+  --sea-wash: rgba(36, 142, 169, 0.1);
+  --sea-line: rgba(36, 142, 169, 0.28);
+  --field: #b7dce0;
+  --hero-ink: #10252d;
+  --hero-dim: rgba(16, 37, 45, 0.58);
+  --hero-mid: rgba(16, 37, 45, 0.78);
+  --hero-rule: rgba(16, 37, 45, 0.35);
+  --depth-blue: #185d78;
+  --depth-blue-deep: #0b3349;
+  --depth-orange: #d7552e;
+  --glass: rgba(234, 242, 243, 0.58);
   --sw: #b98600;
 
   --font-display: "Serif SC", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "Times New Roman", serif;
@@ -36,21 +40,26 @@
 }
 
 [data-theme="dark"] {
-  --paper: #0e1012;
-  --paper-2: #15181b;
-  --ink: #ece7dd;
-  --muted: #8f8a81;
-  --faint: #6a665f;
-  --line: rgba(236, 231, 221, 0.14);
-  --orange: #ff7a1a;
-  --sea: #3fc6ea;
-  --sea-wash: rgba(63, 198, 234, 0.09);
-  --sea-line: rgba(63, 198, 234, 0.26);
-  --field: linear-gradient(101deg, #a84e0c 0%, #96682f 26%, #4b4f45 47%, #2c7d90 70%, #1c7a93 100%);
-  --hero-ink: #f4efe6;
-  --hero-dim: rgba(244, 239, 230, 0.66);
-  --hero-mid: rgba(244, 239, 230, 0.80);
-  --hero-rule: rgba(244, 239, 230, 0.46);
+  --paper: #081b27;
+  --paper-2: #0d2938;
+  --ink: #e6f0ed;
+  --muted: #9cb5b7;
+  --faint: #66858c;
+  --line: rgba(230, 240, 237, 0.16);
+  --orange: #f18349;
+  --orange-soft: #cc6541;
+  --sea: #54c0cf;
+  --sea-wash: rgba(84, 192, 207, 0.1);
+  --sea-line: rgba(84, 192, 207, 0.3);
+  --field: #092534;
+  --hero-ink: #e6f0ed;
+  --hero-dim: rgba(230, 240, 237, 0.58);
+  --hero-mid: rgba(230, 240, 237, 0.8);
+  --hero-rule: rgba(230, 240, 237, 0.38);
+  --depth-blue: #0e506c;
+  --depth-blue-deep: #04131e;
+  --depth-orange: #b94c32;
+  --glass: rgba(8, 27, 39, 0.62);
   --sw: #ffe81f;
 }
 
@@ -73,11 +82,13 @@ body {
   line-height: 1.75;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  overflow-x: hidden;
 }
 
 img { max-width: 100%; display: block; }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--orange); outline-offset: 5px; }
 ::selection { background: var(--orange); color: #fff; }
 
 /* ---------- primitive ---------- */

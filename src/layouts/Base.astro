@@ -1,6 +1,6 @@
 ---
 import { ClientRouter } from 'astro:transitions';
-import { site, nav } from '../site.config';
+import { site } from '../site.config';
 import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Player from '../components/Player.astro';
@@ -10,6 +10,8 @@ interface Props {
   title?: string;
   description?: string;
   bare?: boolean;
+  /** 沉浸式首页不加载全局顶部导航 */
+  hideNav?: boolean;
   /** website（默认）或 article */
   type?: 'website' | 'article';
   /** 分享图，缺省用站级 og.png */
@@ -25,6 +27,7 @@ const {
   title,
   description = site.description,
   bare = false,
+  hideNav = false,
   type = 'website',
   image = '/og.png',
   noindex = false,
@@ -33,7 +36,7 @@ const {
   jsonLd,
 } = Astro.props;
 
-const pageTitle = title ? `${title} · ${site.title}` : `${site.title} · ${site.tagline}`;
+const pageTitle = title ? `${title} · ${site.title}` : site.title;
 const base = (Astro.site ?? new URL('https://frostsnow35.github.io')).href;
 const canonical = new URL(Astro.url.pathname, base);
 const ogImage = new URL(image, base);
@@ -116,7 +119,7 @@ const graphs = [siteGraph, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonL
     </script>
   </head>
   <body class={bare ? 'is-bare' : ''}>
-    <Nav />
+    {!hideNav && <Nav />}
     <main>
       <slot />
     </main>

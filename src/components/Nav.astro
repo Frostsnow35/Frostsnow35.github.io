@@ -104,6 +104,25 @@ const isActive = (href: string) =>
 
   :global([data-theme="dark"]) .theme .dot { background: var(--ink); }
 
+  /* 首页是深色长镜头：导航跟随深色表面，进入梦境画面后整体退场 */
+  .nav { transition: opacity 0.7s var(--ease); }
+  :global(html[data-surface="deep"]) .nav { color: #e9f1ee; }
+  :global(html[data-surface="deep"]) .nav::before {
+    background: linear-gradient(
+      to bottom,
+      #04121a 0%,
+      #04121a 58%,
+      rgba(4, 18, 26, 0.55) 82%,
+      transparent 100%
+    );
+  }
+  :global(html[data-surface="deep"]) .nav-link { color: rgba(233, 241, 238, 0.56); }
+  :global(html[data-surface="deep"]) .nav-link:hover,
+  :global(html[data-surface="deep"]) .nav-link.active { color: #ffffff; }
+  :global(html[data-surface="deep"]) .theme .dot { border-color: rgba(233, 241, 238, 0.72); }
+  :global(html[data-surface="deep"][data-theme="dark"]) .theme .dot { background: #e9f1ee; }
+  :global(html[data-chrome="off"]) .nav { opacity: 0; pointer-events: none; }
+
   @media (max-width: 640px) {
     .nav-link { font-size: 0.86rem; letter-spacing: 0.08em; }
     .links { gap: 0.9rem; }

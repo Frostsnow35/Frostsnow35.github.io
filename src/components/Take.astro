@@ -1,0 +1,563 @@
+---
+import { site } from '../site.config';
+interface Props {
+  posts: { id: string; data: { title: string; excerpt: string; date: Date; category: string; readTime: number } }[];
+}
+const { posts } = Astro.props;
+const records = [...posts].sort((a, b) => b.data.date.getTime() - a.data.date.getTime()).slice(0, 4);
+const fmt = (date: Date) => date.toISOString().slice(0, 10).replaceAll('-', '.');
+const snapshot = [
+  { title: 'feat(frontend): 集包袋作业页 + 袋查询接口补齐', repo: 'Frostsnow35/express-trace', number: 20, url: 'https://github.com/Frostsnow35/express-trace/pull/20', merged: true, state: 'merged' },
+  { title: 'feat(backend): 集包袋接口——建袋/装件/袋扫件动/异常标记/影响面', repo: 'Frostsnow35/express-trace', number: 18, url: 'https://github.com/Frostsnow35/express-trace/pull/18', merged: true, state: 'merged' },
+  { title: '[P2P] Reclaim stale local inbox rings via flock ownership and bound accept_local', repo: 'uccl-project/uccl', number: 1150, url: 'https://github.com/uccl-project/uccl/pull/1150', merged: true, state: 'merged' },
+  { title: 'Agent/vllm native adapter', repo: 'Frostsnow35/PhaseWeaver', number: 15, url: 'https://github.com/Frostsnow35/PhaseWeaver/pull/15', merged: false, state: 'open' },
+];
+---
+
+<section class="observatory" data-observatory tabindex="-1" aria-label="山海与记忆">
+  <a class="skip-world" href="/posts/">直接浏览文章</a>
+  <div class="world-viewport" data-viewport>
+    <canvas data-world aria-hidden="true"></canvas>
+    <div class="world-shade" aria-hidden="true"></div>
+    <div class="inn-shade" data-inn-shade aria-hidden="true"></div>
+    <button class="inn-entry" data-inn-enter type="button" aria-label="查看旅馆" hidden></button>
+    <button class="inn-return" data-inn-return type="button" hidden><span aria-hidden="true">←</span> 返回</button>
+    <button class="inn-character-hit" data-inn-character-hit type="button" aria-label="与千歌交谈" aria-controls="chika-dialogue" aria-expanded="false" hidden></button>
+    <button class="inn-dialogue" id="chika-dialogue" data-inn-dialogue type="button" aria-label="千歌：一起乘凉吧~。收起对话" hidden>
+      <span class="inn-speaker">千歌</span>
+      <span class="inn-speech">一起乘凉吧~</span>
+      <svg class="inn-dialogue-next" width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><path d="m2 2 7 7 7-7" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+    </button>
+    <p class="inn-status" data-inn-status role="status" aria-live="polite"></p>
+    <div class="world-links" data-world-links aria-label="观测站中的内容入口">
+      <svg class="anchor-guides" data-anchor-guides aria-hidden="true">
+        {['about', 'articles', 'source', 'guestbook', ...records.map((_, i) => `article-${i}`), ...snapshot.map((_, i) => `pr-${i}`), 'gitcode'].map((name) => <line data-guide={name} visibility="hidden" />)}
+      </svg>
+      <a class="part part-mirror" data-anchor="about" href="/about/" hidden>
+        <span class="part-hit" aria-hidden="true"></span>
+        <span class="part-caption"><b>关于我 <i>↗</i></b><span class="about-line">霜雪 Frostsnow</span><span class="about-line">计算机，人工智能、AI-infra</span><span class="about-line">二次元、电影、足球，理想与美学</span></span>
+      </a>
+      <a class="part part-records" data-anchor="articles" href="/posts/" hidden>
+        <span class="part-hit" aria-hidden="true"></span>
+        <span class="part-caption"><b>文章 <i>↗</i></b></span>
+      </a>
+      <a class="part part-align" data-anchor="source" href={site.github} target="_blank" rel="noopener" hidden>
+        <span class="part-hit" aria-hidden="true"></span>
+        <span class="part-caption"><b>开源贡献 <i>↗</i></b></span>
+      </a>
+      <a class="part part-echo" data-anchor="guestbook" href="/guestbook/" hidden>
+        <span class="part-hit" aria-hidden="true"></span>
+        <span class="part-caption"><b>留言 <i>↗</i></b></span>
+      </a>
+      {records.map((post, i) => (
+        <a class="detail-link" data-anchor={`article-${i}`} href={`/posts/${post.id}/`} hidden>
+          <span>{String(i + 1).padStart(2, '0')}</span><b>{post.data.title}</b>
+        </a>
+      ))}
+      {snapshot.map((pr, i) => (
+        <a class="detail-link contribution-link" data-anchor={`pr-${i}`} data-pr href={pr.url} target="_blank" rel="noopener" hidden>
+          <span class:list={['pr-state', pr.merged && 'is-merged']}>{pr.merged ? 'MERGED' : 'OPEN'}</span>
+          <b class="pr-title">{pr.title}</b><small class="pr-repo">{pr.repo} #{pr.number}</small>
+        </a>
+      ))}
+      <a class="detail-link gitcode-link" data-anchor="gitcode" href="https://gitcode.com/frost35_snow" target="_blank" rel="noopener" hidden>GitCode ↗</a>
+    </div>
+    <div class="world-meta" data-world-meta>
+      <button class="view-mode" data-content-view type="button">内容视图 <span aria-hidden="true">↗</span></button>
+      <span class="travel-line" aria-hidden="true"><i></i></span>
+      <span class="pr-note" data-os-note hidden>GitHub · 最近快照</span>
+    </div>
+    <button class="wave-toggle" data-wave-toggle type="button" aria-pressed="false" aria-label="暂停环境动态" title="暂停环境动态">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true" focusable="false">
+        <g class="motion-pause"><rect x="3" y="2" width="3" height="10" rx=".6" /><rect x="8" y="2" width="3" height="10" rx=".6" /></g>
+        <path class="motion-play" d="M4 2 12 7 4 12Z" />
+      </svg>
+      <span data-motion-label>暂停动态</span>
+    </button>
+  </div>
+
+  <div class="journey" data-journey>
+    <header class="arrival" data-arrival>
+      <h1 class="arrival-line"><span class="arrival-copy">{site.author}</span><span class="arrival-typed" aria-hidden="true"></span></h1>
+      <p class="arrival-line motto" lang="fr"><span class="arrival-copy">{site.tagline}</span><span class="arrival-typed" aria-hidden="true"></span></p>
+      <div class="scene-access" data-scene-access>
+        <p data-scene-status role="status" aria-live="polite">当前为静态视图。</p>
+        <button data-scene-enter type="button" hidden>进入三维场景 <span aria-hidden="true">↗</span></button>
+      </div>
+    </header>
+    <div class="content-flow" data-content-flow>
+      <section class="station station-about" id="observatory-about">
+        <p class="station-index">01</p><h2><a href="/about/">关于我 ↗</a></h2>
+        <p class="about-copy"><span class="about-line">霜雪 Frostsnow</span><span class="about-line">计算机，人工智能、AI-infra</span><span class="about-line">二次元、电影、足球，理想与美学</span></p>
+      </section>
+      <section class="station station-articles" id="observatory-articles">
+        <p class="station-index">02</p><h2><a href="/posts/">文章 ↗</a></h2>
+        <div class="flow-records">
+          {records.map((post) => (
+            <a href={`/posts/${post.id}/`}><b>{post.data.title}</b><time datetime={post.data.date.toISOString()}>{fmt(post.data.date)}</time></a>
+          ))}
+        </div>
+      </section>
+      <section class="station station-source" id="observatory-source">
+        <p class="station-index">03</p><h2>开源贡献</h2>
+        <ul class="flow-records" aria-label="开源贡献">
+          {snapshot.map((pr) => (
+            <li><a href={pr.url} target="_blank" rel="noopener" data-pr><b class="pr-title">{pr.title}</b><small class="pr-repo">{pr.repo} #{pr.number}</small><span class:list={['pr-state', pr.merged && 'is-merged']}>{pr.merged ? 'MERGED' : 'OPEN'}</span></a></li>
+          ))}
+        </ul>
+        <p class="flow-social"><a href={site.github} target="_blank" rel="noopener">GitHub ↗</a><a href="https://gitcode.com/frost35_snow" target="_blank" rel="noopener">GitCode ↗</a></p>
+        <p class="data-note" data-os-note>GitHub · 最近快照</p>
+      </section>
+      <section class="station station-guestbook" id="observatory-guestbook">
+        <p class="station-index">04</p><h2><a href="/guestbook/">留言 ↗</a></h2>
+      </section>
+    </div>
+    <section class="memory" data-dream aria-label="记忆的原点">
+      <img src="/images/dream/ushimizu-sunset.jpg" width="1920" height="1080" loading="lazy" alt="九位少女并肩站在栏杆前，面向夕阳下的校舍" />
+    </section>
+  </div>
+</section>
+
+<style>
+  .observatory { position: relative; isolation: isolate; color: #e8f0ed; background: #0b2531; --orange: #f18349; }
+  .skip-world { position: fixed; top: 1rem; left: 1rem; z-index: 90; padding: .55rem 1rem; color: #10252d; background: #eaf2f3; transform: translateY(-200%); }
+  .skip-world:focus-visible { transform: none; }
+  .world-viewport { display: none; position: sticky; z-index: 0; top: 0; width: 100%; height: 100svh; margin-bottom: -100svh; overflow: hidden; }
+  .world-viewport canvas { display: block; width: 100%; height: 100%; }
+  .world-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(7,25,36,.2), transparent 34%, transparent 76%, rgba(7,25,36,.25)); }
+  .inn-shade { position: absolute; z-index: 3; inset: 0; pointer-events: none; background: #241910; opacity: var(--inn-shade, 0); }
+  .inn-entry, .inn-character-hit { position: absolute; z-index: 2; left: 0; top: 0; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; pointer-events: none; }
+  .inn-entry:focus-visible { outline: none; }
+  .inn-character-hit:focus-visible { outline: 2px solid #ffd29a; outline-offset: 5px; border-radius: 50%; }
+  .inn-return:focus-visible, .inn-dialogue:focus-visible { outline: 2px solid #ffdda7; outline-offset: 4px; }
+  .inn-return { position: absolute; z-index: 5; top: 1.5rem; left: var(--gutter); display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; padding: .35rem .2rem; background: transparent; color: #f3e3c9; font-size: .8rem; letter-spacing: .04em; text-shadow: 0 1px 4px #241910; pointer-events: auto; cursor: pointer; }
+  .inn-return:hover { color: #ffdda7; }
+  .inn-dialogue { position: absolute; z-index: 5; left: 50%; bottom: max(5rem, 7svh); transform: translateX(-50%); width: min(46rem, calc(100% - 2 * var(--gutter))); min-height: 8rem; padding: 1.15rem clamp(1.3rem, 3vw, 2.4rem) 1.65rem; border: 1px solid rgba(255,238,207,.85); border-radius: 3px 18px 3px 18px; background: linear-gradient(115deg, rgba(255,224,179,.46), rgba(243,164,89,.40)); -webkit-backdrop-filter: blur(12px) saturate(1.1); backdrop-filter: blur(12px) saturate(1.1); color: #54280f; box-shadow: inset 0 0 0 4px rgba(255,232,196,.18), 0 8px 32px rgba(76,41,15,.15); text-align: left; font-family: var(--font-sans); pointer-events: auto; cursor: pointer; }
+  .inn-speaker { display: block; width: fit-content; padding: 0 .8rem .45rem 0; margin-bottom: .7rem; border-bottom: 1px solid rgba(133,67,24,.35); font-size: .95rem; font-weight: 600; letter-spacing: .12em; }
+  .inn-speech { display: block; font-size: clamp(1.12rem, 2.1vw, 1.45rem); line-height: 1.6; letter-spacing: .045em; }
+  .inn-dialogue-next { position: absolute; right: 1.4rem; bottom: 1.05rem; color: #92501f; }
+  .inn-dialogue:hover { border-color: #fff1d8; }
+  .inn-entry[hidden], .inn-return[hidden], .inn-character-hit[hidden], .inn-dialogue[hidden] { display: none; }
+  .inn-status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .world-links { position: absolute; inset: 0; pointer-events: none; }
+  .part { position: absolute; top: 0; left: 0; width: 1px; height: 1px; opacity: var(--visibility, 1); transform-origin: 0 0; pointer-events: none; color: #edf3ef; }
+  .part-hit { position: absolute; width: 160px; height: 160px; left: -80px; top: -80px; transform: scale(var(--hit-scale, 1)); border-radius: 50%; pointer-events: auto; cursor: pointer; }
+  .part-records .part-hit { width: 96px; height: 96px; left: -48px; top: -48px; }
+  .anchor-guides { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .anchor-guides line { stroke: #dceef0; stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .part-caption { display: block; position: absolute; left: 0; top: 0; width: max-content; max-width: 14rem; padding: .5rem .7rem; pointer-events: auto; text-shadow: 0 1px 10px #10252d, 0 1px 3px #10252d; }
+  .part-caption b { font-family: var(--font-display); font-weight: 400; font-size: clamp(1.2rem, 2vw, 1.9rem); letter-spacing: .06em; }
+  .part-mirror .part-caption, .about-copy { width: max-content; max-width: min(22rem, calc(100vw - 3rem)); }
+  .about-line { display: block; font-family: var(--font-sans); font-size: 14px; font-weight: 400; line-height: 1.7; letter-spacing: .015em; color: #bdd5df; overflow-wrap: anywhere; }
+  .about-line + .about-line { margin-top: .2rem; }
+  .about-line:first-of-type { color: #e3eceb; }
+  .part-caption .about-line:first-of-type { margin-top: .75rem; }
+  .part-caption i { font-style: normal; font-family: var(--font-sans); font-size: .9rem; margin-left: .4rem; color: #f18349; }
+  .part:is(:hover,:focus-visible) .part-caption { color: #f2ab7c; }
+  .part:focus-visible .part-hit { outline: 1px solid #f18349; outline-offset: 3px; }
+  .detail-link { position: absolute; top: 0; left: 0; display: grid; gap: .35rem; width: clamp(215px, 20vw, 290px); padding: .65rem .6rem; color: #f1f4ef; pointer-events: auto; font-size: .88rem; line-height: 1.5; overflow-wrap: anywhere; text-shadow: 0 1px 8px #10252d, 0 1px 3px #10252d; opacity: var(--visibility, 1); }
+  .detail-link b { font-weight: 400; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .detail-link > span, .detail-link small { font-family: var(--font-mono); font-size: .64rem; color: #ccdedf; }
+  .detail-link:is(:hover,:focus-visible) { color: #f2ab7c; }
+  .detail-link .is-merged { color: #f2ab7c; }
+  .gitcode-link { width: auto; font-size: .7rem; }
+  .part[hidden], .detail-link[hidden], .pr-note[hidden], [data-empty] { display: none; }
+  .world-meta { position: absolute; inset: 0; pointer-events: none; color: #c0d3d5; opacity: 1; transition: opacity .25s; }
+  .view-mode, .pr-note { position: absolute; font-family: var(--font-mono); font-size: .57rem; letter-spacing: .12em; }
+  .view-mode { top: 1.7rem; right: var(--gutter); padding: .4rem 0; pointer-events: auto; color: #dce8e6; }
+  .view-mode span { margin-left: .55rem; color: #f18349; }
+  .wave-toggle { position: absolute; z-index: 2; top: 4.2rem; right: var(--gutter); display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 2rem; padding: .3rem 0; pointer-events: auto; font-family: var(--font-mono); font-size: .57rem; color: #365c58; letter-spacing: .08em; }
+  .wave-toggle svg { flex: none; }
+  .wave-toggle .motion-play { display: none; }
+  .wave-toggle[aria-pressed="true"] .motion-pause { display: none; }
+  .wave-toggle[aria-pressed="true"] .motion-play { display: block; }
+  .wave-toggle:is(:hover,:focus-visible) { color: #365e5b; }
+  .wave-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: .25rem; }
+  .world-meta:not(.is-daylight) + .wave-toggle { color: #b8ceca; }
+  .world-meta:not(.is-daylight) + .wave-toggle:is(:hover,:focus-visible) { color: #e0efea; }
+  .is-memory-scene .wave-toggle, .is-spatial.is-inn-scene .wave-toggle { top: auto; right: auto; bottom: 1.5rem; left: var(--gutter); width: 2.25rem; min-height: 2.25rem; padding: .5rem; border-radius: 50%; color: #e0efea; background: rgba(223,239,232,.18); }
+  .is-memory-scene .wave-toggle [data-motion-label], .is-spatial.is-inn-scene .wave-toggle [data-motion-label] { display: none; }
+  .is-spatial.is-inn-scene .wave-toggle { z-index: 5; }
+  .is-spatial.is-inn-scene .arrival-line { visibility: hidden; pointer-events: none; }
+  .is-spatial.is-inn-scene .world-meta, .is-spatial.is-inn-scene .world-links { display: none; }
+  .travel-line { position: absolute; bottom: 2.3rem; right: var(--gutter); width: 6rem; height: 1px; background: rgba(210,235,237,.24); }
+  .travel-line i { display: block; height: 1px; background: #dce8e6; transform: scaleX(var(--progress, 0)); transform-origin: left; }
+  .pr-note { bottom: 2rem; left: 50%; transform: translateX(-50%); font-size: .5rem; }
+  .world-meta.is-daylight { color: #304f50; }
+  .world-meta.is-daylight .view-mode { color: #244747; }
+  .world-meta.is-daylight .travel-line { background: rgba(41,77,77,.3); }
+  .world-meta.is-daylight .travel-line i { background: #315858; }
+  .world-meta.is-memory { opacity: 0; pointer-events: none; }
+  .world-meta.is-memory .view-mode { pointer-events: none; visibility: hidden; }
+  .world-meta:focus-within { opacity: 1; }
+
+  .journey { position: relative; z-index: 1; pointer-events: none; }
+  .arrival { min-height: 100svh; padding: 13svh var(--gutter) 3rem; color: #9e451d; background: #d8e5d8 url('/images/dream/coastal-overview.webp') center 64% / cover no-repeat; text-shadow: 0 1px 2px rgba(255,240,215,.75); }
+  .arrival .motto { color: #91411d; text-shadow: 0 1px 2px rgba(255,240,215,.8); }
+  .arrival > * { width: fit-content; pointer-events: auto; }
+  .arrival h1 { margin: 0; font-family: var(--font-display); font-size: clamp(3.3rem, 6.8vw, 6.5rem); font-weight: 400; line-height: .98; letter-spacing: -.02em; }
+  .motto { font-family: var(--font-display); color: #c1d9dc; margin: 1.2rem 0 0; font-size: clamp(.78rem, 1.25vw, 1rem); letter-spacing: .05em; }
+  .arrival-line { position: relative; }
+  .arrival-typed { display: none; position: absolute; inset: 0; pointer-events: none; user-select: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .arrival-line { opacity: var(--arrival-opacity, 1); }
+    .arrival[data-intro-away] .arrival-line { pointer-events: none; }
+    .arrival.is-intro-typing .arrival-copy { opacity: 0; }
+    .arrival.is-intro-typing .arrival-typed { display: block; }
+    .arrival-typed[data-typing]::after {
+      content: '';
+      display: inline-block;
+      width: 1px;
+      height: .78em;
+      margin-right: -1px;
+      background: currentColor;
+      transform: translateX(.04em);
+      opacity: .78;
+    }
+  }
+  .scene-access { max-width: 34rem; margin-top: 1.6rem; font-size: .78rem; line-height: 1.65; color: #254744; text-shadow: 0 1px 8px rgba(255,242,209,.8); }
+  .scene-access p { margin: 0 0 .65rem; }
+  .scene-access button { padding: .45rem 0; border-bottom: 1px solid currentColor; font-size: .82rem; }
+  .scene-access button span { margin-left: .5rem; }
+  .scene-access button:disabled { cursor: progress; opacity: .65; }
+  .scene-access button[hidden], .is-spatial .scene-access { display: none; }
+  .content-flow { pointer-events: auto; }
+  .station { max-width: 48rem; margin: 0 auto; padding: 5rem var(--gutter); }
+  .station-index { font-family: var(--font-mono); color: #a6c6cc; font-size: .65rem; letter-spacing: .1em; }
+  .station h2 { margin: 1rem 0 1.7rem; font-family: var(--font-display); font-size: 2.4rem; font-weight: 400; line-height: 1.1; }
+  .station > p:not(.station-index) { font-size: .9rem; color: #b9ced0; }
+  .flow-records { display: grid; list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(220,242,244,.25); }
+  .flow-records a { display: grid; grid-template-columns: 1fr auto; gap: .45rem 1rem; padding: 1rem 0; border-bottom: 1px solid rgba(220,242,244,.18); }
+  .flow-records b { font-size: .87rem; font-weight: 400; }
+  .flow-records time, .flow-records small, .flow-records .pr-state { font-size: .63rem; color: #b4cdd1; font-family: var(--font-mono); }
+  .flow-records small { grid-column: 1; }
+  .flow-records .is-merged { color: #f2ab7c; }
+  .flow-social { display: flex; gap: 1.5rem; }
+  .station .data-note { font-size: .65rem; color: #a6c6cc; }
+  .memory { min-height: 100svh; padding: 8svh 0; display: grid; align-items: center; pointer-events: none; }
+  .memory img { width: 100%; height: auto; }
+
+  .is-spatial .world-viewport { display: block; }
+  .is-spatial .content-flow { visibility: hidden; pointer-events: none; }
+  .is-spatial .station { min-height: 155svh; padding: 0; margin: 0; }
+  .is-spatial .station-source { min-height: 175svh; }
+  .is-spatial .memory { height: 390svh; padding: 0; }
+  .is-spatial .memory img { visibility: hidden; }
+  .is-spatial .arrival { color: #9e451d; background: none; text-shadow: 0 1px 2px rgba(255,240,215,.82); }
+  .is-spatial .arrival .motto { color: #91411d; }
+  .is-spatial .world-shade { opacity: calc(1 - var(--daylight, 1) * .82); }
+  .is-spatial .journey { pointer-events: none; }
+
+  @media (max-width: 760px), (pointer: coarse) {
+    .arrival { min-height: 74svh; padding-top: 11svh; background-position: 58% 60%; }
+    .arrival h1 { font-size: clamp(3rem, 15vw, 5.5rem); }
+    .station { padding: 3.5rem var(--gutter); }
+    .flow-records a { grid-template-columns: 1fr; }
+    .memory { min-height: 72svh; }
+  }
+  @media (prefers-reduced-motion: reduce) { .arrival { min-height: 60svh; } }
+</style>
+
+<script>
+  type Contribution = { title: string; url: string; repo: string; number: number; merged: boolean; state: string };
+  let destroy: (() => void) | undefined;
+  let serial = 0;
+  let dataRequest: AbortController | undefined;
+  let bootedRoot: HTMLElement | null = null;
+
+  function paintContributions(items: Contribution[]) {
+    const root = document.querySelector<HTMLElement>('[data-observatory]');
+    if (!root) return;
+    const all = [...root.querySelectorAll<HTMLAnchorElement>('[data-pr]')];
+    all.forEach((row, index) => {
+      const item = items[index % 4];
+      row.toggleAttribute('data-empty', !item);
+      if (!item) { row.hidden = true; return; }
+      if (!row.hasAttribute('data-anchor')) row.hidden = false;
+      row.href = item.url;
+      const title = row.querySelector('.pr-title');
+      const repo = row.querySelector('.pr-repo');
+      const status = row.querySelector('.pr-state');
+      if (title) title.textContent = item.title;
+      if (repo) repo.textContent = `${item.repo} #${item.number}`;
+      if (status) { status.textContent = item.merged ? 'MERGED' : item.state.toUpperCase(); status.classList.toggle('is-merged', item.merged); }
+    });
+    root.dispatchEvent(new CustomEvent('observatory:labels'));
+  }
+
+  async function loadContributions(root: HTMLElement) {
+    dataRequest?.abort();
+    const cacheKey = 'observatory.github.v1';
+    try {
+      const cache = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
+      if (cache?.retryAt > Date.now()) {
+        root.querySelectorAll('[data-os-note]').forEach((node) => { node.textContent = 'GitHub · 请求受限，显示最近快照'; });
+        return;
+      }
+      if (cache && Date.now() - cache.updatedAt >= 0 && Date.now() - cache.updatedAt < 300000 && Array.isArray(cache.items) && cache.items.length <= 4 && cache.items.every((item: Contribution) => typeof item.title === 'string' && typeof item.repo === 'string' && typeof item.url === 'string' && item.url.startsWith('https://github.com/') && Number.isInteger(item.number) && typeof item.merged === 'boolean' && typeof item.state === 'string')) {
+        paintContributions(cache.items);
+        root.querySelectorAll('[data-os-note]').forEach((node) => { node.textContent = 'GitHub · 五分钟内公开记录'; });
+        return;
+      }
+    } catch {}
+    const abort = new AbortController();
+    dataRequest = abort;
+    const timeout = setTimeout(() => abort.abort(), 8000);
+    try {
+      const queries = ['is:pr is:merged author:Frostsnow35', 'is:pr -is:merged author:Frostsnow35'];
+      const groups = await Promise.all(queries.map(async (query, index) => {
+        const response = await fetch(`https://api.github.com/search/issues?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=${index ? 1 : 3}`, { signal: abort.signal, headers: { Accept: 'application/vnd.github+json' } });
+        if (!response.ok) {
+          if (response.status === 403 || response.status === 429) throw new Error('rate-limited');
+          throw new Error(String(response.status));
+        }
+        const data = await response.json();
+        return data.items.map((pr: { title: string; html_url: string; repository_url: string; number: number; state: string }) => ({ title: pr.title, url: pr.html_url, repo: pr.repository_url.replace('https://api.github.com/repos/', ''), number: pr.number, merged: index === 0, state: pr.state })) as Contribution[];
+      }));
+      if (!root.isConnected || dataRequest !== abort) return;
+      const items = groups.flat();
+      paintContributions(items);
+      try { sessionStorage.setItem(cacheKey, JSON.stringify({ updatedAt: Date.now(), items })); } catch {}
+      root.querySelectorAll('[data-os-note]').forEach((node) => { node.textContent = items.length ? 'GitHub · 已更新公开记录' : 'GitHub · 暂无公开记录'; });
+    } catch (error) {
+      const limited = error instanceof Error && error.message === 'rate-limited';
+      if (limited) {
+        try { sessionStorage.setItem(cacheKey, JSON.stringify({ retryAt: Date.now() + 60000 })); } catch {}
+      }
+      if (root.isConnected && dataRequest === abort) root.querySelectorAll('[data-os-note]').forEach((node) => { node.textContent = limited ? 'GitHub · 请求受限，显示最近快照' : 'GitHub · 最近快照'; });
+    } finally { clearTimeout(timeout); }
+  }
+
+  function initArrival(root: HTMLElement) {
+    const arrival = root.querySelector<HTMLElement>('[data-arrival]');
+    if (!arrival) return;
+    const lines = Array.from(arrival.querySelectorAll<HTMLElement>('.arrival-typed'), (output) => ({
+      output,
+      text: output.previousElementSibling?.textContent ?? '',
+    }));
+    const [name, motto] = lines;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let timer = 0;
+    let lastProgress = -1;
+
+    const finishTyping = () => {
+      window.clearTimeout(timer);
+      arrival.classList.remove('is-intro-typing');
+      for (const { output } of lines) {
+        output.removeAttribute('data-typing');
+        output.textContent = '';
+      }
+    };
+
+    function typeLine({ output, text }: (typeof lines)[number], speed: number, done: () => void) {
+      let count = 0;
+      output.setAttribute('data-typing', '');
+      const tick = () => {
+        output.textContent = text.slice(0, ++count);
+        if (count >= text.length) {
+          output.removeAttribute('data-typing');
+          done();
+          return;
+        }
+        timer = window.setTimeout(tick, speed + Math.random() * speed * .22);
+      };
+      timer = window.setTimeout(tick, speed);
+    }
+
+    const syncScroll = () => {
+      const offset = Math.max(0, window.scrollY);
+      const progress = Math.min(1, offset / Math.max(1, window.innerHeight * .25));
+      if (progress === lastProgress) return;
+      lastProgress = progress;
+      arrival.style.setProperty('--arrival-opacity', String(1 - progress));
+      arrival.toggleAttribute('data-intro-away', progress === 1);
+      if ((progress === 0 || progress === 1) && arrival.classList.contains('is-intro-typing')) finishTyping();
+    };
+
+    syncScroll();
+    window.addEventListener('scroll', syncScroll, { passive: true });
+    window.addEventListener('resize', syncScroll, { passive: true });
+    motion.addEventListener('change', finishTyping);
+    if (name && motto && lastProgress === 0 && !motion.matches) {
+      arrival.classList.add('is-intro-typing');
+      timer = window.setTimeout(() => {
+        typeLine(name, 72, () => {
+          timer = window.setTimeout(() => typeLine(motto, 36, finishTyping), 260);
+        });
+      }, 420);
+    }
+    return () => {
+      finishTyping();
+      window.removeEventListener('scroll', syncScroll);
+      window.removeEventListener('resize', syncScroll);
+      motion.removeEventListener('change', finishTyping);
+    };
+  }
+
+  async function boot() {
+    const root = document.querySelector<HTMLElement>('[data-observatory]');
+    if (root === bootedRoot) return;
+    destroy?.();
+    destroy = undefined;
+    bootedRoot = root;
+    const token = ++serial;
+    if (!root) return;
+    const arrivalCleanup = initArrival(root);
+    void loadContributions(root);
+    const fallbackObserver = new IntersectionObserver((entries) => {
+      if (root.classList.contains('is-spatial')) return;
+      const active = entries[0]?.isIntersecting && entries[0].intersectionRatio >= .5;
+      document.dispatchEvent(new CustomEvent('bgm:scene', { detail: { active: Boolean(active) } }));
+    }, { threshold: [0, .5, 1] });
+    const memory = root.querySelector('[data-dream]');
+    if (memory) fallbackObserver.observe(memory);
+    type SceneReason = 'narrow' | 'pointer' | 'reduced-motion' | 'content' | 'graphics' | 'context-lost' | 'render-error';
+    const narrow = matchMedia('(max-width: 760px)');
+    const fine = matchMedia('(any-pointer: fine)');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const mode = root.querySelector<HTMLButtonElement>('[data-content-view]');
+    const enter = root.querySelector<HTMLButtonElement>('[data-scene-enter]');
+    const status = root.querySelector<HTMLElement>('[data-scene-status]');
+    const flow = root.querySelector<HTMLElement>('[data-content-flow]');
+    let sceneCleanup: (() => void) | undefined;
+    let sceneVersion = 0;
+    let loading = false;
+    let manual = false;
+    let contentRequested = false;
+    let failure: SceneReason | undefined;
+    let resumeProgress: number | undefined;
+    let focusScene = false;
+    const messages: Record<SceneReason, string> = {
+      narrow: '当前窗口较窄，显示静态视图。拉宽窗口会自动恢复，也可以直接进入三维场景。',
+      pointer: '当前以触控模式显示静态视图，可以手动进入三维场景。',
+      'reduced-motion': '系统已开启减少动态效果，当前显示静态视图。手动进入后将跳过开场并暂停环境动态。',
+      content: '当前为内容视图，可以返回三维场景。',
+      graphics: '浏览器未能启动三维渲染。请检查浏览器的图形加速设置后重试。',
+      'context-lost': '浏览器中断了三维渲染，已切换为静态视图，可以重试。',
+      'render-error': '三维画面未能继续显示，已切换为静态视图，可以重试。',
+    };
+    const alive = () => serial === token && root.isConnected;
+    const mediaReason = (): SceneReason | undefined => reduced.matches ? 'reduced-motion' : narrow.matches ? 'narrow' : !fine.matches ? 'pointer' : undefined;
+    const currentProgress = () => Math.max(0, Math.min(1, -root.getBoundingClientRect().top / Math.max(1, root.offsetHeight - innerHeight)));
+    const setStatus = (reason?: SceneReason) => {
+      root.dataset.sceneMode = reason ? 'static' : loading ? 'loading' : 'spatial';
+      if (reason) root.dataset.sceneReason = reason;
+      else delete root.dataset.sceneReason;
+      if (status) status.textContent = reason ? messages[reason] : loading ? '正在打开三维场景…' : '';
+      if (enter) {
+        enter.hidden = !reason && !loading;
+        enter.disabled = loading;
+        enter.textContent = loading ? '正在加载…' : failure ? '重试三维场景 ↗' : '进入三维场景 ↗';
+      }
+    };
+    const restoreContent = () => {
+      const viewport = root.querySelector('[data-viewport]');
+      const moveFocus = Boolean(viewport?.contains(document.activeElement));
+      root.classList.remove('is-spatial');
+      if (flow) { flow.inert = false; flow.removeAttribute('aria-hidden'); }
+      if (memory) { fallbackObserver.unobserve(memory); fallbackObserver.observe(memory); }
+      if (moveFocus) root.focus({ preventScroll: true });
+    };
+    const stopScene = () => {
+      if (sceneCleanup) resumeProgress = currentProgress();
+      ++sceneVersion;
+      loading = false;
+      sceneCleanup?.(); sceneCleanup = undefined;
+      restoreContent();
+    };
+    const sceneFailed = (reason: 'context-lost' | 'render-error') => {
+      if (!alive()) return;
+      sceneCleanup = undefined;
+      loading = false;
+      failure = reason;
+      restoreContent();
+      setStatus(reason);
+    };
+    const syncScene = () => {
+      if (!alive()) return;
+      const reason = contentRequested ? 'content' : failure || (!manual ? mediaReason() : undefined);
+      if (reason) {
+        if (sceneCleanup || loading) stopScene();
+        setStatus(reason);
+        return;
+      }
+      if (sceneCleanup || loading) return;
+      focusScene = focusScene || document.activeElement === enter || Boolean(flow?.contains(document.activeElement));
+      loading = true;
+      const version = ++sceneVersion;
+      setStatus();
+      void (async () => {
+        try {
+          const { createObservatory } = await import('./observatory-world');
+          if (!alive() || version !== sceneVersion) return;
+          if (contentRequested || (!manual && mediaReason())) { loading = false; syncScene(); return; }
+          const progress = resumeProgress ?? currentProgress();
+          document.dispatchEvent(new CustomEvent('bgm:scene', { detail: { active: false } }));
+          sceneCleanup = createObservatory(root, { reducedMotion: reduced.matches, onFallback: sceneFailed });
+          loading = false;
+          if (progress > 0) {
+            scrollTo({ top: scrollY + root.getBoundingClientRect().top + progress * Math.max(1, root.offsetHeight - innerHeight), behavior: 'instant' });
+          }
+          resumeProgress = undefined;
+          setStatus();
+          if (focusScene) requestAnimationFrame(() => {
+            if (!alive() || version !== sceneVersion || !sceneCleanup) return;
+            const visibleMode = mode && mode.getClientRects().length > 0 && getComputedStyle(mode).visibility === 'visible';
+            (visibleMode ? mode : root)?.focus({ preventScroll: true });
+          });
+          focusScene = false;
+        } catch (error) {
+          if (!alive() || version !== sceneVersion) return;
+          loading = false;
+          failure = 'graphics';
+          restoreContent();
+          setStatus(failure);
+          if (focusScene) enter?.focus({ preventScroll: true });
+          focusScene = false;
+          console.warn('观测站使用内容视图。', error);
+        }
+      })();
+    };
+    const showContent = () => {
+      contentRequested = true;
+      manual = false;
+      stopScene();
+      setStatus('content');
+      root.querySelector('#observatory-articles')?.scrollIntoView({ behavior: 'instant' });
+      root.querySelector<HTMLAnchorElement>('#observatory-articles h2 a')?.focus({ preventScroll: true });
+    };
+    const enterScene = () => {
+      contentRequested = false;
+      if (failure) {
+        const canvas = root.querySelector<HTMLCanvasElement>('[data-world]');
+        canvas?.replaceWith(canvas.cloneNode(false));
+      }
+      failure = undefined;
+      manual = true;
+      resumeProgress = 0;
+      scrollTo({ top: scrollY + root.getBoundingClientRect().top, behavior: 'instant' });
+      syncScene();
+    };
+    const preferenceChanged = () => { manual = false; syncScene(); };
+    narrow.addEventListener('change', syncScene);
+    fine.addEventListener('change', syncScene);
+    reduced.addEventListener('change', preferenceChanged);
+    mode?.addEventListener('click', showContent);
+    enter?.addEventListener('click', enterScene);
+    destroy = () => {
+      ++serial; ++sceneVersion;
+      narrow.removeEventListener('change', syncScene);
+      fine.removeEventListener('change', syncScene);
+      reduced.removeEventListener('change', preferenceChanged);
+      arrivalCleanup?.(); sceneCleanup?.(); fallbackObserver.disconnect(); dataRequest?.abort();
+      mode?.removeEventListener('click', showContent);
+      enter?.removeEventListener('click', enterScene);
+      document.dispatchEvent(new CustomEvent('bgm:scene', { detail: { active: false } }));
+    };
+    syncScene();
+  }
+
+  document.addEventListener('astro:before-swap', () => { destroy?.(); destroy = undefined; bootedRoot = null; });
+  document.addEventListener('astro:page-load', boot);
+  void boot();
+</script>

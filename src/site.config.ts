@@ -34,6 +34,6 @@ export const site = {
 export const nav = [
   { href: '/', label: '首页' },
   { href: '/posts/', label: '文章' },
-  { href: '/about/', label: '关于' },
+  { href: '/about/', label: '关于我' },
   { href: '/guestbook/', label: '留言' },
 ];
