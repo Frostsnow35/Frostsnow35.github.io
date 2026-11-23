@@ -58,11 +58,11 @@ const ld = [
   published={post.data.date}
   section={post.data.category}
   jsonLd={ld}
+  showBack
 >
   <article class="article">
     <header class="hero">
       <div class="wrap narrow">
-        <a class="back" href="/posts/">← 文章</a>
         <p class="eyebrow meta-line">
           {post.data.category}
           <span class="dot">·</span>{fmt(post.data.date)}
@@ -99,17 +99,6 @@ const ld = [
   .narrow { max-width: 46rem; }
 
   .hero { padding: clamp(7rem, 16vh, 11rem) 0 clamp(2.5rem, 6vw, 4rem); }
-
-  .back {
-    display: inline-block;
-    font-family: var(--font-mono);
-    font-size: 0.86rem;
-    letter-spacing: 0.1em;
-    color: var(--faint);
-    margin-bottom: clamp(1.6rem, 4vw, 2.6rem);
-    transition: color 0.3s var(--ease);
-  }
-  .back:hover { color: var(--ink); }
 
   .meta-line { margin: 0 0 1.1rem; font-family: var(--font-mono); letter-spacing: 0.1em; }
   .meta-line .dot { margin: 0 0.55em; opacity: 0.6; }

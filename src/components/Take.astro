@@ -119,6 +119,7 @@ const snapshot = [
 </section>
 
 <style>
+  :global(html:has([data-observatory])) { scroll-behavior: auto; overflow-anchor: none; }
   .observatory { position: relative; isolation: isolate; color: #e8f0ed; background: #0b2531; --orange: #f18349; }
   .skip-world { position: fixed; top: 1rem; left: 1rem; z-index: 90; padding: .55rem 1rem; color: #10252d; background: #eaf2f3; transform: translateY(-200%); }
   .skip-world:focus-visible { transform: none; }
@@ -259,6 +260,42 @@ const snapshot = [
 </style>
 
 <script>
+  import { isTransitionBeforePreparationEvent } from 'astro:transitions/client';
+
+  type HomeView = { mode: 'spatial' | 'content' | 'static'; progress: number; scrollX: number; scrollY: number; paused: boolean; media: string };
+  const mediaKey = () => ['(max-width: 760px)', '(any-pointer: fine)', '(prefers-reduced-motion: reduce)'].map((query) => matchMedia(query).matches).join(':');
+  const homeViews = new Map<string, HomeView>();
+  let homeViewKey: string | undefined;
+  const viewKey = () => `${history.state?.frostsnowViewId}:${history.state?.index}:${location.href}`;
+  function saveHomeView() {
+    const root = document.querySelector<HTMLElement>('[data-observatory]');
+    if (!root || !homeViewKey || root.dataset.sceneMode === 'loading') return;
+    const view: HomeView = {
+      mode: root.classList.contains('is-spatial') ? 'spatial' : root.dataset.sceneReason === 'content' ? 'content' : 'static',
+      progress: Math.max(0, Math.min(1, -root.getBoundingClientRect().top / Math.max(1, root.offsetHeight - innerHeight))),
+      scrollX, scrollY,
+      paused: root.dataset.wavesPaused === 'true',
+      media: mediaKey(),
+    };
+    homeViews.set(homeViewKey, view);
+    if (homeViews.size > 32) homeViews.delete(homeViews.keys().next().value!);
+    // popstate 已切换到目标条目，此时只更新旧主页的内存快照，不能写入目标历史。
+    if (homeViewKey === viewKey()) history.replaceState({ ...history.state, scrollX, scrollY, frostsnowView: view }, '');
+  }
+  document.addEventListener('astro:before-preparation', (event) => {
+    if (isTransitionBeforePreparationEvent(event)
+      && (event.from.pathname !== event.to.pathname || event.from.search !== event.to.search)) saveHomeView();
+  });
+  window.addEventListener('pagehide', saveHomeView);
+  const syncAnchorView = () => {
+    if (location.pathname !== '/' || !document.querySelector('[data-observatory]')) return;
+    homeViewKey = viewKey();
+    saveHomeView();
+  };
+  document.addEventListener('frostsnow:before-anchor', saveHomeView);
+  document.addEventListener('frostsnow:after-anchor', syncAnchorView);
+  window.addEventListener('hashchange', syncAnchorView);
+
   type Contribution = { title: string; url: string; repo: string; number: number; merged: boolean; state: string };
   let destroy: (() => void) | undefined;
   let serial = 0;
@@ -378,7 +415,7 @@ const snapshot = [
     window.addEventListener('scroll', syncScroll, { passive: true });
     window.addEventListener('resize', syncScroll, { passive: true });
     motion.addEventListener('change', finishTyping);
-    if (name && motto && lastProgress === 0 && !motion.matches) {
+    if (name && motto && lastProgress === 0 && !motion.matches && root.dataset.openingPlayed !== 'true') {
       arrival.classList.add('is-intro-typing');
       timer = window.setTimeout(() => {
         typeLine(name, 72, () => {
@@ -402,6 +439,19 @@ const snapshot = [
     bootedRoot = root;
     const token = ++serial;
     if (!root) return;
+    if (typeof history.state?.frostsnowViewId !== 'string') {
+      history.replaceState({ ...history.state, frostsnowViewId: crypto.randomUUID() }, '');
+    }
+    homeViewKey = viewKey();
+    const saved = homeViews.get(homeViewKey) ?? history.state?.frostsnowView as HomeView | undefined;
+    if (saved) history.replaceState({ ...history.state, frostsnowView: saved }, '');
+    const restored = saved && ['spatial', 'content', 'static'].includes(saved.mode)
+      && Number.isFinite(saved.progress) && saved.progress >= 0 && saved.progress <= 1
+      && Number.isFinite(saved.scrollX) && Number.isFinite(saved.scrollY) ? saved : undefined;
+    if (restored) {
+      root.dataset.openingPlayed = 'true';
+      if (restored.mode !== 'spatial') scrollTo({ left: restored.scrollX, top: restored.scrollY, behavior: 'instant' });
+    }
     const arrivalCleanup = initArrival(root);
     void loadContributions(root);
     const fallbackObserver = new IntersectionObserver((entries) => {
@@ -422,11 +472,13 @@ const snapshot = [
     let sceneCleanup: (() => void) | undefined;
     let sceneVersion = 0;
     let loading = false;
-    let manual = false;
-    let contentRequested = false;
+    const sameMedia = restored?.media === mediaKey();
+    let manual = restored?.mode === 'spatial' && sameMedia;
+    let contentRequested = restored?.mode === 'content';
     let failure: SceneReason | undefined;
-    let resumeProgress: number | undefined;
+    let resumeProgress: number | undefined = restored?.mode === 'spatial' ? restored.progress : undefined;
     let focusScene = false;
+    let restorePause = restored?.mode === 'spatial' && sameMedia ? restored.paused : undefined;
     const messages: Record<SceneReason, string> = {
       narrow: '当前窗口较窄，显示静态视图。拉宽窗口会自动恢复，也可以直接进入三维场景。',
       pointer: '当前以触控模式显示静态视图，可以手动进入三维场景。',
@@ -499,6 +551,8 @@ const snapshot = [
             scrollTo({ top: scrollY + root.getBoundingClientRect().top + progress * Math.max(1, root.offsetHeight - innerHeight), behavior: 'instant' });
           }
           resumeProgress = undefined;
+          if (typeof restorePause === 'boolean' && (root.dataset.wavesPaused === 'true') !== restorePause) root.querySelector<HTMLButtonElement>('[data-wave-toggle]')?.click();
+          restorePause = undefined;
           setStatus();
           if (focusScene) requestAnimationFrame(() => {
             if (!alive() || version !== sceneVersion || !sceneCleanup) return;

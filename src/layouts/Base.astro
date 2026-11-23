@@ -12,6 +12,8 @@ interface Props {
   bare?: boolean;
   /** 沉浸式首页不加载全局顶部导航 */
   hideNav?: boolean;
+  /** 是否显示站内返回入口 */
+  showBack?: boolean;
   /** website（默认）或 article */
   type?: 'website' | 'article';
   /** 分享图，缺省用站级 og.png */
@@ -28,6 +30,7 @@ const {
   description = site.description,
   bare = false,
   hideNav = false,
+  showBack = false,
   type = 'website',
   image = '/og.png',
   noindex = false,
@@ -120,6 +123,7 @@ const graphs = [siteGraph, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonL
   </head>
   <body class={bare ? 'is-bare' : ''}>
     {!hideNav && <Nav />}
+    {showBack && <a class="return-journey" data-return-journey href={type === 'article' ? '/posts/' : '/'} aria-label="返回"><span aria-hidden="true">←</span><span>返回</span></a>}
     <main>
       <slot />
     </main>
@@ -129,6 +133,98 @@ const graphs = [siteGraph, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonL
 </html>
 
 <style is:global>
+  html[data-astro-transition] { scroll-behavior: auto; }
   main { display: block; }
   body.is-bare main { padding-top: 0; }
+  .return-journey {
+    position: fixed;
+    z-index: 51;
+    top: 1rem;
+    left: var(--gutter);
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    min-width: 44px;
+    min-height: 44px;
+    padding: .2rem .45rem;
+    border-radius: 2px;
+    background: var(--paper);
+    color: var(--muted);
+    font-size: .84rem;
+    transition: color .25s var(--ease), transform .25s var(--ease);
+  }
+  .return-journey:hover { color: var(--ink); transform: translateX(-2px); }
+  .return-journey span:first-child { font-size: 1.15rem; line-height: 1; }
+  .return-journey:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; }
+  @media (max-width: 640px) {
+    .return-journey { top: 4.5rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .return-journey { transition: none; }
+    .return-journey:hover { transform: none; }
+  }
 </style>
+
+<script>
+  import { navigate } from 'astro:transitions/client';
+
+  type ReturnSource = { href: string; index: number };
+  const samePage = (a: URL, b: URL) => a.pathname === b.pathname && a.search === b.search;
+  const readSource = (): ReturnSource | undefined => {
+    const source = history.state?.frostsnowReturn;
+    const index = history.state?.index;
+    if (!source || typeof source.href !== 'string' || !Number.isInteger(source.index) || !Number.isInteger(index)) return;
+    const distance = index - source.index;
+    if (distance <= 0 || distance >= history.length) return;
+    try {
+      const url = new URL(source.href);
+      if (url.origin === location.origin && !samePage(url, new URL(location.href))) return source;
+    } catch {}
+  };
+  const updateReturn = () => {
+    const link = document.querySelector<HTMLAnchorElement>('[data-return-journey]');
+    if (!link) return;
+    const source = readSource();
+    const article = location.pathname.startsWith('/posts/') && location.pathname !== '/posts/';
+    link.href = source?.href ?? (article ? '/posts/' : '/');
+    link.setAttribute('aria-label', source
+      ? new URL(source.href).pathname === '/' ? '返回主页刚才的视角' : '返回上一页刚才的位置'
+      : article ? '返回文章列表' : '返回主页');
+  };
+
+  // 绑定到每个历史条目；刷新、前进和多层返回都保留各自的来源。
+  // 使用捕获阶段，先处理返回，再交给 Astro 的单次导航，避免两次跳转。
+  document.addEventListener('click', (event) => {
+    const target = event.composedPath()[0];
+    const link = target instanceof Element ? target.closest<HTMLAnchorElement>('a[href]') : null;
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+      || (link.target && link.target !== '_self') || link.hasAttribute('download') || link.hasAttribute('data-astro-reload')) return;
+    const destination = new URL(link.href, location.href);
+    if (destination.origin !== location.origin || !['http:', 'https:'].includes(destination.protocol)) return;
+
+    if (link.hasAttribute('data-return-journey')) {
+      event.preventDefault();
+      const source = readSource();
+      if (source) history.go(source.index - history.state.index);
+      else void navigate(link.href, { history: 'replace', sourceElement: link });
+      return;
+    }
+
+    const replace = link.dataset.astroHistory === 'replace';
+    const current = new URL(location.href);
+    const anchorNavigation = samePage(current, destination);
+    event.preventDefault();
+    if (anchorNavigation) document.dispatchEvent(new Event('frostsnow:before-anchor'));
+    const state = replace || anchorNavigation
+      ? { ...history.state }
+      : { frostsnowReturn: { href: current.href, index: history.state?.index } };
+    void navigate(link.href, { history: replace ? 'replace' : 'auto', state, sourceElement: link }).then(() => {
+      if (anchorNavigation) document.dispatchEvent(new Event('frostsnow:after-anchor'));
+    });
+  }, { capture: true });
+
+  document.addEventListener('astro:page-load', updateReturn);
+  window.addEventListener('popstate', updateReturn);
+  window.addEventListener('pageshow', updateReturn);
+  updateReturn();
+</script>
